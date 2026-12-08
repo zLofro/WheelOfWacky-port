@@ -1,1 +1,0 @@
-summon cat ~ ~ ~ {variant:"minecraft:jellie", Tags:["wacky_wheel"]}

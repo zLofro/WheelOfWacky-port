@@ -1,0 +1,1 @@
+attribute @s wacky_wheel:scale base set 1

@@ -2,57 +2,44 @@ package net.hyper_pigeon.wacky_wheel.register;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.hyper_pigeon.wacky_wheel.WheelOfWacky;
 import net.hyper_pigeon.wacky_wheel.spell.SpellManager;
 import net.hyper_pigeon.wacky_wheel.spell.SpellType;
 import net.hyper_pigeon.wacky_wheel.spell.SpellTypeRegistry;
-import net.minecraft.command.CommandSource;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.RegisterCommandsEvent;
 
 public class WheelOfWackyCommands {
 
-    private static final SuggestionProvider<ServerCommandSource> SPELL_SUGGESTIONS = (context, builder) ->
-            CommandSource.suggestMatching(() -> {
-                ServerWorld world = context.getSource().getWorld();
-                return SpellTypeRegistry.identifierStream().map(identifier -> identifier.toString().split("wacky_wheel:")[1]).sorted().iterator();
-            }, builder);
+    private static final SuggestionProvider<CommandSourceStack> SPELL_SUGGESTIONS = (context, builder) ->
+            SharedSuggestionProvider.suggest(SpellTypeRegistry.identifierStream()
+                    .filter(identifier -> identifier.getNamespace().equals(WheelOfWacky.MOD_ID))
+                    .map(ResourceLocation::getPath)
+                    .sorted(), builder);
 
-    public static void init(){
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-            dispatcher.register(CommandManager.literal("wheel")
-                    .requires(source -> source.hasPermissionLevel(2))
-                    .then(CommandManager.argument("spell_type", StringArgumentType.string())
-                            .suggests(SPELL_SUGGESTIONS)
-                            .executes(context -> {
-                                String spell_name = StringArgumentType.getString(context, "spell_type");
+    public static void register(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("wheel")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.argument("spell_type", StringArgumentType.string())
+                        .suggests(SPELL_SUGGESTIONS)
+                        .executes(context -> {
+                            String spellName = StringArgumentType.getString(context, "spell_type");
+                            ResourceLocation id = ResourceLocation.tryParse(WheelOfWacky.MOD_ID + ":" + spellName);
+                            SpellType spellType = id == null ? null : SpellTypeRegistry.get(id);
+                            if (spellType == null) {
+                                context.getSource().sendFailure(Component.literal("Unknown spell = %s.".formatted(spellName)));
+                                return 0;
+                            }
 
-                                try {
-                                    SpellType spellType = SpellTypeRegistry.get(Identifier.of("wacky_wheel:" + spell_name));
-                                    ServerPlayerEntity serverPlayerEntity = context.getSource().getPlayerOrThrow();
-
-                                    SpellManager.addSpell(spellType,serverPlayerEntity);
-
-                                    context.getSource()
-                                            .sendFeedback(
-                                                    () -> Text.literal(
-                                                            "Casted spell = %s".formatted(spell_name)),
-                                                    false);
-                                }
-                                catch(Error e) {
-                                    context.getSource()
-                                            .sendError(
-                                                    Text.literal(
-                                                            "Failed to cast spell = %s.".formatted(spell_name) + "Error: " + e));
-                                }
-
-
-                                return 1;
-                            })));
-        });
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            SpellManager.addSpell(spellType, player);
+                            context.getSource().sendSuccess(() -> Component.literal("Casted spell = %s".formatted(spellName)), false);
+                            return 1;
+                        })));
     }
 }

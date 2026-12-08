@@ -2,9 +2,9 @@ package net.hyper_pigeon.wacky_wheel.spell;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.item.Item;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.TextColor;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.item.Item;
 
 import java.util.Optional;
 
@@ -27,7 +27,7 @@ public record SpellType(String name,
     public static final Codec<SpellType> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("name").forGetter(SpellType::name),
             Codec.STRING.optionalFieldOf("flavorText").forGetter(SpellType::flavorText),
-            Registries.ITEM.getCodec().fieldOf("itemID").forGetter(SpellType::item),
+            BuiltInRegistries.ITEM.byNameCodec().fieldOf("itemID").forGetter(SpellType::item),
             Codec.INT.fieldOf("castingTime").forGetter(SpellType::castingTime),
             Codec.STRING.fieldOf("onCastFunction").forGetter(SpellType::onCastFunction),
             Codec.INT.optionalFieldOf("duration").forGetter(SpellType::duration),
@@ -40,7 +40,7 @@ public record SpellType(String name,
             Codec.BOOL.optionalFieldOf("executeOnTickFunctionAtPlayer").forGetter(SpellType::executeOnTickFunctionAtPlayer),
             Codec.STRING.optionalFieldOf("onCastTargetSelector").forGetter(SpellType::onCastTargetSelector),
             Codec.STRING.optionalFieldOf("onTickTargetSelector").forGetter(SpellType::onTickTargetSelector),
-            Codec.STRING.optionalFieldOf("onEndTargetSelector").forGetter(SpellType::onCastTargetSelector)
+            Codec.STRING.optionalFieldOf("onEndTargetSelector").forGetter(SpellType::onEndTargetSelector)
     ).apply(instance, SpellType::new));
 
 }

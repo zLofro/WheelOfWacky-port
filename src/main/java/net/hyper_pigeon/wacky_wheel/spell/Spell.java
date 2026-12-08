@@ -1,20 +1,20 @@
 package net.hyper_pigeon.wacky_wheel.spell;
 
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 public class Spell {
     private SpellType spellType;
-    private ServerPlayerEntity player;
+    private ServerPlayer player;
     private long startTime;
     private long endTime;
 
     private boolean hasBeenCasted;
 
-    public Spell(SpellType spellType, ServerPlayerEntity player){
+    public Spell(SpellType spellType, ServerPlayer player){
         this.spellType = spellType;
         this.player = player;
-        this.startTime = player.getServerWorld().getTime() + spellType.castingTime();
-        this.endTime = spellType.duration().isPresent() ? player.getServerWorld().getTime() + spellType.castingTime() +  spellType.duration().get() : startTime;
+        this.startTime = player.serverLevel().getGameTime() + spellType.castingTime();
+        this.endTime = spellType.duration().isPresent() ? player.serverLevel().getGameTime() + spellType.castingTime() +  spellType.duration().get() : startTime;
         this.hasBeenCasted = false;
     }
 
@@ -30,7 +30,7 @@ public class Spell {
         return spellType;
     }
 
-    public ServerPlayerEntity getPlayer() {
+    public ServerPlayer getPlayer() {
         return player;
     }
 

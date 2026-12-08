@@ -1,0 +1,1 @@
+give @s trident{Damage:248,RepairCost:100000,Enchantments:[{id:"minecraft:sharpness",lvl:20s},{id:"minecraft:loyalty",lvl:1s}],display:{Name:'{"bold":true,"color":"dark_aqua","text":"Hwapoon"}'}} 1

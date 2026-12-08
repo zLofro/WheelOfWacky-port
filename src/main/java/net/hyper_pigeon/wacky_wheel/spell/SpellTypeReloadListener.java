@@ -4,34 +4,27 @@ package net.hyper_pigeon.wacky_wheel.spell;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
-import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.hyper_pigeon.wacky_wheel.WheelOfWacky;
-import net.minecraft.resource.JsonDataLoader;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.profiler.Profiler;
-import org.slf4j.Logger;
+import net.hyper_pigeon.wacky_wheel.config.WackyWheelConfig;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.Map;
 
-public class SpellTypeReloadListener extends JsonDataLoader  implements IdentifiableResourceReloadListener {
+public class SpellTypeReloadListener extends SimpleJsonResourceReloadListener {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Logger LOGGER = LogUtils.getLogger();
 
     public SpellTypeReloadListener() {
         super(GSON, "spell_type");
     }
 
     @Override
-    public Identifier getFabricId() {
-        return Identifier.of(WheelOfWacky.MOD_ID, "spell_type");
-    }
-
-    @Override
-    protected void apply(Map<Identifier, JsonElement> prepared, ResourceManager manager, Profiler profiler) {
+    protected void apply(Map<ResourceLocation, JsonElement> prepared, ResourceManager manager, ProfilerFiller profiler) {
         SpellTypeRegistry.clear();
+        WackyWheelConfig config = WackyWheelConfig.load();
         prepared.forEach((location, element) -> {
             try {
                 var dataResult = SpellType.CODEC.parse(JsonOps.INSTANCE,element);
@@ -49,8 +42,7 @@ public class SpellTypeReloadListener extends JsonDataLoader  implements Identifi
                 if (SpellTypeRegistry.containsKey(location))
                     SpellTypeRegistry.update(location, spellType.get());
                 else {
-                    WheelOfWacky.CONFIG.enabledSpells.putIfAbsent(location.toString(), true);
-                    if (WheelOfWacky.CONFIG.enabledSpells.getOrDefault(location.toString(), false)) {
+                    if (config.isEnabled(location.toString())) {
                         SpellTypeRegistry.register(location, spellType.get());
                     }
                 }
@@ -62,6 +54,7 @@ public class SpellTypeReloadListener extends JsonDataLoader  implements Identifi
 
         });
 
+        config.saveAndClose();
     }
 
 }

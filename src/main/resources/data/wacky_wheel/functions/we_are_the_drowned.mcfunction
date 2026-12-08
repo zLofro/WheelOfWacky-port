@@ -1,0 +1,3 @@
+summon drowned ~ ~1 ~ {HandItems:[{id:"minecraft:trident",Count:1b},{}],ArmorItems:[{},{},{},{id:"minecraft:player_head",Count:1b,tag:{SkullOwner:"Grian"}}]}
+summon drowned ~ ~1 ~ {HandItems:[{id:"minecraft:trident",Count:1b},{}],ArmorItems:[{},{},{},{id:"minecraft:player_head",Count:1b,tag:{SkullOwner:"Grian"}}]}
+summon drowned ~ ~1 ~ {HandItems:[{id:"minecraft:trident",Count:1b},{}],ArmorItems:[{},{},{},{id:"minecraft:player_head",Count:1b,tag:{SkullOwner:"Grian"}}]}

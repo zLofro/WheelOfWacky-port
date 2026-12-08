@@ -2,30 +2,30 @@ package net.hyper_pigeon.wacky_wheel.block.entity;
 
 import net.hyper_pigeon.wacky_wheel.WheelOfWacky;
 import net.hyper_pigeon.wacky_wheel.block.WackyWheelBlock;
+import net.hyper_pigeon.wacky_wheel.register.WheelOfWackyBlocks;
 import net.hyper_pigeon.wacky_wheel.spell.SpellManager;
 import net.hyper_pigeon.wacky_wheel.spell.SpellType;
 import net.hyper_pigeon.wacky_wheel.spell.SpellTypeRegistry;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -37,7 +37,7 @@ public class WackyWheelBlockEntity extends BlockEntity {
 
     private static final Random random = new Random();
     private final List<SpellType> wedgeSpells = new ArrayList<>();
-    private ServerPlayerEntity spinningPlayer;
+    private ServerPlayer spinningPlayer;
     private float speed = 0.0F;
     private float roll = 0.0F;
 
@@ -48,12 +48,12 @@ public class WackyWheelBlockEntity extends BlockEntity {
     private int previousIndex = 0;
 
     public WackyWheelBlockEntity(BlockPos pos, BlockState state) {
-        super(WheelOfWacky.WACKY_WHEEL_BLOCK_ENTITY, pos, state);
+        super(WheelOfWackyBlocks.WACKY_WHEEL_BLOCK_ENTITY.get(), pos, state);
     }
 
     @Override
-    protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-        super.readNbt(nbt, registryLookup);
+    public void load(CompoundTag nbt) {
+        super.load(nbt);
         getWedgeSpells().clear();
         if(nbt.contains("wedgeSpells")) {
             nbt.getList("wedgeSpells",10).forEach(nbtElement -> {
@@ -70,12 +70,12 @@ public class WackyWheelBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-        super.writeNbt(nbt, registryLookup);
-        NbtList nbtList = new NbtList();
-        getWedgeSpells().forEach(spellType -> {
-            nbtList.add(SpellType.CODEC.encodeStart(NbtOps.INSTANCE,spellType).getPartialOrThrow());
-        });
+    protected void saveAdditional(CompoundTag nbt) {
+        super.saveAdditional(nbt);
+        ListTag nbtList = new ListTag();
+        getWedgeSpells().forEach(spellType -> SpellType.CODEC.encodeStart(NbtOps.INSTANCE, spellType)
+                .resultOrPartial(string -> WheelOfWacky.LOG.error("Failed to save wedge spell: '{}'", string))
+                .ifPresent(nbtList::add));
         nbt.put("wedgeSpells",nbtList);
         nbt.putFloat("roll",roll);
         nbt.putFloat("previousRoll", roll);
@@ -124,26 +124,32 @@ public class WackyWheelBlockEntity extends BlockEntity {
 
     @Nullable
     @Override
-    public Packet<ClientPlayPacketListener> toUpdatePacket() {
-        return BlockEntityUpdateS2CPacket.create(this);
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
-        return createNbt(registryLookup);
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
     }
 
-    public void markDirty() {
-        super.markDirty();
-        if(world != null) {
-            world.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_LISTENERS);
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if(level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 
+    // The wheel is much larger than its block; without this it is culled when the block leaves the screen.
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).inflate(3.0D);
+    }
 
-    public static void clientTick(World world, BlockPos blockPos, BlockState blockState, WackyWheelBlockEntity wackyWheelBlockEntity) {
+    public static void clientTick(Level world, BlockPos blockPos, BlockState blockState, WackyWheelBlockEntity wackyWheelBlockEntity) {
         if(wackyWheelBlockEntity.isSpinning() && wackyWheelBlockEntity.getSpellFlag()) {
-            Direction direction = blockState.get(WackyWheelBlock.FACING);
+            Direction direction = blockState.getValue(WackyWheelBlock.FACING);
 
             int particleNum = random.nextInt(2) + 2;
 
@@ -153,32 +159,32 @@ public class WackyWheelBlockEntity extends BlockEntity {
                 double z = (double)blockPos.getZ() + 0.55 - (double)((random.nextFloat() * 2 - 1) *  3.5F);
                 double g = 0.4F - (random.nextFloat() + random.nextFloat()) * 0.4F;
 
-            Vec3d vec3d = new Vec3d(blockPos.getX() - x ,blockPos.getY() - y ,  blockPos.getZ() - z).normalize();
+            Vec3 vec3d = new Vec3(blockPos.getX() - x ,blockPos.getY() - y ,  blockPos.getZ() - z).normalize();
             double magnitude = 0.005F;
 
                 world.addParticle(
-                        new DustParticleEffect(new Vector3f(160,32,240), 1.2F),
-                        x + direction.getOffsetX()*g,
-                        y + direction.getOffsetY()*g,
-                        z + direction.getOffsetZ()*g,
-                        vec3d.getX() * magnitude,
-                        vec3d.getY() * magnitude,
-                        vec3d.getZ() * magnitude);
+                        new DustParticleOptions(new Vector3f(160,32,240), 1.2F),
+                        x + direction.getStepX()*g,
+                        y + direction.getStepY()*g,
+                        z + direction.getStepZ()*g,
+                        vec3d.x * magnitude,
+                        vec3d.y * magnitude,
+                        vec3d.z * magnitude);
             }
 
             int index = wackyWheelBlockEntity.getWedgeIndexFromRoll(wackyWheelBlockEntity.getRoll());
 
             if(wackyWheelBlockEntity.previousIndex != index) {
-                world.playSoundAtBlockCenter(blockPos, Registries.SOUND_EVENT.get(SoundEvents.BLOCK_NOTE_BLOCK_HAT.registryKey()), SoundCategory.RECORDS, 1F, 1F, true);
+                world.playLocalSound(blockPos, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.RECORDS, 1F, 1F, true);
                 wackyWheelBlockEntity.previousIndex = index;
             }
         }
     }
 
-    public static void serverTick(World world, BlockPos blockPos, BlockState blockState, WackyWheelBlockEntity wackyWheelBlockEntity) {
+    public static void serverTick(Level world, BlockPos blockPos, BlockState blockState, WackyWheelBlockEntity wackyWheelBlockEntity) {
         if(wackyWheelBlockEntity.getWedgeSpells().isEmpty()) {
             wackyWheelBlockEntity.initWedgeSpells();
-            wackyWheelBlockEntity.markDirty();
+            wackyWheelBlockEntity.setChanged();
         }
 
         if(wackyWheelBlockEntity.getSpinningPlayer() != null) {
@@ -186,7 +192,7 @@ public class WackyWheelBlockEntity extends BlockEntity {
                 wackyWheelBlockEntity.setPreviousRoll(wackyWheelBlockEntity.getRoll());
                 wackyWheelBlockEntity.setRoll(wackyWheelBlockEntity.getRoll() + wackyWheelBlockEntity.getSpeed());
                 wackyWheelBlockEntity.setSpeed(wackyWheelBlockEntity.getSpeed() - wackyWheelBlockEntity.getFriction());
-                wackyWheelBlockEntity.markDirty();
+                wackyWheelBlockEntity.setChanged();
             }
             else if(!wackyWheelBlockEntity.isSpinning() && wackyWheelBlockEntity.getSpellFlag()) {
                 wackyWheelBlockEntity.setSpeed(0F);
@@ -195,40 +201,40 @@ public class WackyWheelBlockEntity extends BlockEntity {
                 SpellManager.addSpell(wackyWheelBlockEntity.getWedgeSpells().get(wedgeIndex),wackyWheelBlockEntity.getSpinningPlayer());
                 wackyWheelBlockEntity.setSpinningPlayer(null);
                 wackyWheelBlockEntity.removeAndReplaceSpell(wedgeIndex,blockPos);
-                wackyWheelBlockEntity.markDirty();
+                wackyWheelBlockEntity.setChanged();
             }
         }
         else if(wackyWheelBlockEntity.isSpinning()) {
             wackyWheelBlockEntity.setSpeed(0);
             wackyWheelBlockEntity.spellFlag = false;
-            wackyWheelBlockEntity.markDirty();
+            wackyWheelBlockEntity.setChanged();
         }
 
     }
 
-    public ActionResult spin(ServerPlayerEntity serverPlayerEntity){
+    public InteractionResult spin(ServerPlayer serverPlayerEntity){
         if(!isSpinning() && !spellFlag) {
             setSpinningPlayer(serverPlayerEntity);
             float startSpeed = random.nextFloat(10F) + 10F;
             setSpeed(startSpeed);
             spellFlag = true;
-            markDirty();
-            return ActionResult.SUCCESS;
+            setChanged();
+            return InteractionResult.SUCCESS;
         }
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
-    public ServerPlayerEntity getSpinningPlayer() {
+    public ServerPlayer getSpinningPlayer() {
         return spinningPlayer;
     }
 
-    public void setSpinningPlayer(ServerPlayerEntity spinningPlayer) {
+    public void setSpinningPlayer(ServerPlayer spinningPlayer) {
         this.spinningPlayer = spinningPlayer;
     }
 
     public int getWedgeIndexFromRoll(float roll){
         int index = Math.round(roll/22.5F);
-        return MathHelper.clamp(index, 0, 15);
+        return Mth.clamp(index, 0, 15);
     }
 
     public String getCurrentWedgeName(){
@@ -261,7 +267,7 @@ public class WackyWheelBlockEntity extends BlockEntity {
 
     public void removeAndReplaceSpell(int index, BlockPos blockPos){
         getWedgeSpells().set(index, (SpellType) SpellTypeRegistry.valueStream().toArray()[random.nextInt(SpellTypeRegistry.size())]);
-        world.playSound(null,blockPos,SoundEvents.ENTITY_ITEM_FRAME_REMOVE_ITEM,SoundCategory.BLOCKS,1F,1);
+        level.playSound(null, blockPos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1F, 1);
     }
 
 }

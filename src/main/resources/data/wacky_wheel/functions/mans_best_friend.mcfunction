@@ -1,0 +1,2 @@
+summon wolf ~ ~ ~ {Tags:["wacky_wheel"],Health:50f,CustomName:'{"text":"Dogmeat"}',Attributes:[{Name:"minecraft:generic.armor",Base:4d},{Name:"minecraft:generic.attack_damage",Base:5d},{Name:"minecraft:generic.attack_speed",Base:2d},{Name:"minecraft:generic.max_health",Base:30d}]}
+give @p minecraft:bone 16

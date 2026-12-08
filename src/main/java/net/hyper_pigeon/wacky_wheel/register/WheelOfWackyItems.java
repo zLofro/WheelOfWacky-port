@@ -1,35 +1,37 @@
 package net.hyper_pigeon.wacky_wheel.register;
 
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.hyper_pigeon.wacky_wheel.WheelOfWacky;
 import net.hyper_pigeon.wacky_wheel.item.PropellerHat;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 public class WheelOfWackyItems {
-    public static final PropellerHat PROPELLER_HAT = new PropellerHat(new Item.Settings().maxCount(1));
-    public static final BlockItem WACKY_WHEEL_ITEM = new BlockItem(WheelOfWacky.WACKY_WHEEL_BLOCK, new Item.Settings());
+    private static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, WheelOfWacky.MOD_ID);
+    private static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, WheelOfWacky.MOD_ID);
 
-    private static final ItemGroup WACKY_WHEEL_ITEM_GROUP = FabricItemGroup.builder()
-            .icon(() -> new ItemStack(WACKY_WHEEL_ITEM))
-            .displayName(Text.translatable("itemGroup.wacky_wheel.wheel_of_wacky"))
-            .entries((context, entries) -> {
-                entries.add(WACKY_WHEEL_ITEM);
-            }).build();
+    public static final RegistryObject<Item> PROPELLER_HAT = ITEMS.register("propeller_hat",
+            () -> new PropellerHat(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> WACKY_WHEEL = ITEMS.register("wacky_wheel",
+            () -> new BlockItem(WheelOfWackyBlocks.WACKY_WHEEL.get(), new Item.Properties()));
+    public static final RegistryObject<CreativeModeTab> TAB = CREATIVE_TABS.register("wacky_wheel_group",
+            () -> CreativeModeTab.builder()
+                    .icon(() -> new ItemStack(WACKY_WHEEL.get()))
+                    .title(Component.translatable("itemGroup.wacky_wheel.wheel_of_wacky"))
+                    .displayItems((parameters, output) -> output.accept(WACKY_WHEEL.get()))
+                    .build());
 
-    public static void init() {
-        Registry.register(Registries.ITEM, Identifier.of(WheelOfWacky.MOD_ID, "propeller_hat"), PROPELLER_HAT);
-        Registry.register(Registries.ITEM, Identifier.of(WheelOfWacky.MOD_ID, "wacky_wheel"), WACKY_WHEEL_ITEM);
-
-        Registry.register(Registries.ITEM_GROUP, Identifier.of("wacky_wheel", "wacky_wheel_group"), WACKY_WHEEL_ITEM_GROUP);
-
-
-
+    public static void init(IEventBus modBus) {
+        ITEMS.register(modBus);
+        CREATIVE_TABS.register(modBus);
     }
 }

@@ -1,0 +1,3 @@
+summon phantom ~ ~2 ~ {Passengers:[{id:"minecraft:skeleton",HandItems:[{id:"minecraft:bow",Count:1b,tag:{Enchantments:[{id:"minecraft:power",lvl:1s},{id:"minecraft:punch",lvl:2s}]}},{}],ArmorItems:[{},{},{},{id:"minecraft:iron_helmet",Count:1b}]}],ActiveEffects:[{Id:12,Amplifier:0b,Duration:1000,ShowParticles:1b}],Tags:["wacky_wheel"]}
+summon phantom ~ ~2 ~ {Passengers:[{id:"minecraft:witch"}],ActiveEffects:[{Id:12,Amplifier:1b,Duration:1000,ShowParticles:1b}],Tags:["wacky_wheel"]}
+summon phantom ~ ~2 ~ {Passengers:[{id:"minecraft:pillager",HandItems:[{id:"minecraft:crossbow",Count:1b,tag:{Enchantments:[{id:"minecraft:multishot",lvl:1s},{id:"minecraft:piercing",lvl:4s}]}},{}]}],ActiveEffects:[{Id:12,Amplifier:0b,Duration:1000,ShowParticles:1b}],Tags:["wacky_wheel"]}

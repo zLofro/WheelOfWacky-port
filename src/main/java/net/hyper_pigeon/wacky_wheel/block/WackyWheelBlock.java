@@ -1,112 +1,109 @@
 package net.hyper_pigeon.wacky_wheel.block;
 
-import com.mojang.serialization.MapCodec;
-import net.hyper_pigeon.wacky_wheel.WheelOfWacky;
 import net.hyper_pigeon.wacky_wheel.block.entity.WackyWheelBlockEntity;
-import net.minecraft.block.*;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityTicker;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.state.StateManager;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
+import net.hyper_pigeon.wacky_wheel.register.WheelOfWackyBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class WackyWheelBlock extends HorizontalFacingBlock implements BlockEntityProvider {
+public class WackyWheelBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
-    public static final MapCodec<WackyWheelBlock> CODEC = createCodec(WackyWheelBlock::new);
-//    public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
-
-    public WackyWheelBlock(Settings settings) {
-        super(settings);
-        this.setDefaultState(
-                this.stateManager.getDefaultState().with(FACING, Direction.SOUTH));
+    public WackyWheelBlock(Properties properties) {
+        super(properties);
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.SOUTH));
     }
 
     @Override
-    protected MapCodec<? extends HorizontalFacingBlock> getCodec() {
-        return CODEC;
-    }
-
-    @Override
-    protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-        if (!world.isClient) {
-            BlockEntity blockEntity = world.getBlockEntity(pos);
-            if (blockEntity instanceof WackyWheelBlockEntity wackyWheelBlockEntity) {
-                return wackyWheelBlockEntity.spin((ServerPlayerEntity) player);
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide) {
+            if (level.getBlockEntity(pos) instanceof WackyWheelBlockEntity wackyWheelBlockEntity) {
+                return wackyWheelBlockEntity.spin((ServerPlayer) player);
             }
         }
 
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
     @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        Direction dir = state.get(FACING);
-        return switch (dir) {
-            case NORTH -> VoxelShapes.cuboid(0.25f, 0.25f, 0.3125f, 0.75f, 0.75f, 1f);
-            case SOUTH -> VoxelShapes.cuboid(0.25f, 0.25f, 0f, 0.75f, 0.75f, 0.6875f);
-            case EAST -> VoxelShapes.cuboid(0f, 0.25f, 0.25f, 0.6875f, 0.75f, 0.75f);
-            case WEST -> VoxelShapes.cuboid(0.3125f, 0.25f, 0.25f, 1f, 0.75f, 0.75f);
-            default -> VoxelShapes.fullCube();
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return switch (state.getValue(FACING)) {
+            case NORTH -> Shapes.box(0.25, 0.25, 0.3125, 0.75, 0.75, 1);
+            case SOUTH -> Shapes.box(0.25, 0.25, 0, 0.75, 0.75, 0.6875);
+            case EAST -> Shapes.box(0, 0.25, 0.25, 0.6875, 0.75, 0.75);
+            case WEST -> Shapes.box(0.3125, 0.25, 0.25, 1, 0.75, 0.75);
+            default -> Shapes.block();
         };
     }
 
-    public BlockState getPlacementState(ItemPlacementContext ctx) {
-        return this.getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
 
     @Nullable
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return new WackyWheelBlockEntity(pos,state);
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new WackyWheelBlockEntity(pos, state);
     }
 
-    protected static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> validateTicker(
+    @SuppressWarnings("unchecked")
+    private static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> validateTicker(
             BlockEntityType<A> givenType, BlockEntityType<E> expectedType, BlockEntityTicker<? super E> ticker
     ) {
         return expectedType == givenType ? (BlockEntityTicker<A>) ticker : null;
     }
 
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return world.isClient ? validateTicker(type, WheelOfWacky.WACKY_WHEEL_BLOCK_ENTITY, WackyWheelBlockEntity::clientTick) : validateTicker(type, WheelOfWacky.WACKY_WHEEL_BLOCK_ENTITY, WackyWheelBlockEntity::serverTick);
-    }
-//    protected BlockState rotate(BlockState state, BlockRotation rotation) {
-//        return state.with(FACING, rotation.rotate(state.get(FACING)));
-//    }
-//
-//    protected BlockState mirror(BlockState state, BlockMirror mirror) {
-//        return state.rotate(mirror.getRotation(state.get(FACING)));
-//    }
-
-    public BlockRenderType getRenderType(BlockState state) {
-        return BlockRenderType.INVISIBLE;
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        BlockEntityType<WackyWheelBlockEntity> expected = WheelOfWackyBlocks.WACKY_WHEEL_BLOCK_ENTITY.get();
+        return level.isClientSide
+                ? validateTicker(type, expected, WackyWheelBlockEntity::clientTick)
+                : validateTicker(type, expected, WackyWheelBlockEntity::serverTick);
     }
 
-    protected VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return VoxelShapes.empty();
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.INVISIBLE;
     }
 
-    protected float getAmbientOcclusionLightLevel(BlockState state, BlockView world, BlockPos pos) {
+    @Override
+    public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return Shapes.empty();
+    }
+
+    @Override
+    public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         return 1.0F;
     }
 
     @Override
-    protected boolean isTransparent(BlockState state, BlockView world, BlockPos pos) {
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return true;
     }
-
 }

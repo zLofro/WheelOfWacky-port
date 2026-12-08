@@ -1,0 +1,1 @@
+give @s potion{Potion:"minecraft:slow_falling"} 1

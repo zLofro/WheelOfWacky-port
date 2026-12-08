@@ -1,0 +1,3 @@
+execute unless entity @e[tag=blood_god_warrior] unless entity @p[tag=blood_god_chosen] run give @p netherite_sword{Enchantments:[{id:"minecraft:fire_aspect",lvl:2s},{id:"minecraft:looting",lvl:3s},{id:"minecraft:sharpness",lvl:5s},{id:"minecraft:sweeping",lvl:3s},{id:"minecraft:mending",lvl:1s},{id:"minecraft:unbreaking",lvl:3s}],display:{Name:'{"italic":false,"bold":true,"text":"Orphan Obliterator"}'}} 1
+execute unless entity @e[tag=blood_god_warrior] unless entity @p[tag=blood_god_chosen] run tell @p You have pleased the Blood God with your sacrifice!
+execute unless entity @e[tag=blood_god_warrior] run tag @p add blood_god_chosen

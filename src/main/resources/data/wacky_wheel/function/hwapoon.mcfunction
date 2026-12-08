@@ -1,1 +1,0 @@
-give @s trident[custom_name='{"bold":true,"color":"dark_aqua","text":"Hwapoon"}',damage=248,repair_cost=100000,enchantments={levels:{"minecraft:sharpness":20,"minecraft:loyalty":1}}] 1

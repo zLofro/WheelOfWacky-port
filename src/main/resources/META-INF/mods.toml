@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="MIT"
+
+[[mods]]
+modId="wacky_wheel"
+version="${mod_version}"
+displayName="Wheel of Wacky"
+displayURL="https://github.com/HyperPigeon/WheelOfWacky"
+logoFile="icon.png"
+authors="CyborgPigeon, lumiscosity"
+description='''A mod that adds a carnival prize wheel that has the chance to either fabulously reward or horrifically punish players!'''
+
+[[dependencies.wacky_wheel]]
+modId="forge"
+mandatory=true
+versionRange="${forge_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.wacky_wheel]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"

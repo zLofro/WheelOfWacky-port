@@ -1,5 +1,6 @@
 {
   "item.wacky_wheel.propeller_hat": "Propeller Hat",
   "block.wacky_wheel.wacky_wheel": "Wheel of Wacky",
-  "itemGroup.wacky_wheel.wheel_of_wacky": "Wheel of Wacky"
+  "itemGroup.wacky_wheel.wheel_of_wacky": "Wheel of Wacky",
+  "attribute.name.wacky_wheel.scale": "Scale"
 }
