@@ -78,7 +78,7 @@ public class WackyWheelBlockEntity extends BlockEntity {
                 .ifPresent(nbtList::add));
         nbt.put("wedgeSpells",nbtList);
         nbt.putFloat("roll",roll);
-        nbt.putFloat("previousRoll", roll);
+        nbt.putFloat("previousRoll", previousRoll);
         nbt.putFloat("speed", speed);
         nbt.putBoolean("spellFlag",spellFlag);
     }
@@ -234,7 +234,7 @@ public class WackyWheelBlockEntity extends BlockEntity {
 
     public int getWedgeIndexFromRoll(float roll){
         int index = Math.round(roll/22.5F);
-        return Mth.clamp(index, 0, 15);
+        return Math.floorMod(index, 16);
     }
 
     public String getCurrentWedgeName(){

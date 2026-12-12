@@ -3,6 +3,7 @@ package net.hyper_pigeon.wacky_wheel.spell;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 
 import java.util.ArrayList;
@@ -54,6 +55,10 @@ public class SpellManager {
 
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel serverWorld)) {
+            return;
+        }
+        // This event fires once per dimension; only process spells once per game tick.
+        if (serverWorld.dimension() != Level.OVERWORLD) {
             return;
         }
         for(Spell spell : inProgressSpells) {
